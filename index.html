@@ -50,7 +50,7 @@ nav div{max-width:560px;margin:auto}
 </style>
 </head>
 <body>
-<header><h1>CR-V Lights <small class="hint">v6</small></h1><button id="conn" class="primary">Connect</button></header>
+<header><h1>CR-V Lights <small class="hint">v7</small></h1><button id="conn" class="primary">Connect</button></header>
 <main>
 <div id="banner"></div>
 
@@ -88,7 +88,8 @@ nav div{max-width:560px;margin:auto}
 <label class="row"><span>Any color</span><input type="color" id="ofAny" aria-label="Any fixed color" style="width:88px;flex:none;height:44px;padding:2px;border:1px solid var(--line);border-radius:10px;background:none"></label>
 <div class="wrap" id="ofSw" style="margin-top:12px"></div>
 <p class="hint" id="ofText" style="margin:12px 0 0"></p>
-<div class="row"><button id="ofNext">Not right, try another way</button></div>
+<div class="seg" id="ofFix" style="margin-top:12px"><button data-v="0">Small gap</button><button data-v="1">Fix A</button><button data-v="2">Fix B</button></div>
+<div id="ofWarn" hidden style="margin-top:12px"><p>Fix B sets the gap to 0. The maker's app only goes down to 1, so how the box reacts is not known. It may ignore it, and there is a small chance it misbehaves.</p><div class="wrap"><button id="ofGo" class="primary">Try Fix B</button><button id="ofNo">Cancel</button></div></div>
 <p class="hint" id="ofBox" style="margin:12px 0 0;overflow-wrap:anywhere;font-size:13px"></p></div>
 <h3>Color set for this effect</h3><div class="seg" id="variant"></div>
 <label class="r"><span>Speed <b id="spv"></b></span><input type="range" id="sp" min="1" max="5" aria-label="Effect speed"></label>
@@ -117,7 +118,7 @@ const PAL=[['Red','ff0000'],['Orange','fc3700'],['Yellow','f7fc02'],['Green','00
 const FX=[['Flow',[[3,'Flow'],[4,'Open and close'],[5,'Wave'],[6,'Curtain open'],[7,'Curtain close'],[25,'Ping-pong'],[9,'Chase'],[10,'Magic'],[11,'Meteor']]],['Build up',[[8,'Build up'],[26,'Stack'],[27,'Converge']]],['Phantom',[[0,'Multicolor'],[1,'Light and shadow'],[2,'Breathing']]],['Trail',[[12,'Seven colors'],[13,'Multicolor'],[14,'One color']]],['Music',[[15,'Spectrum'],[16,'Stretch'],[17,'Wave'],[18,'Shrink'],[19,'Columns'],[20,'One color']]],['Motion',[[21,'Stretch'],[22,'Shrink'],[23,'Red and blue']]]];
 const MODES=[[0,'Steady'],[3,'Breathing, one color'],[4,'Breathing, seven'],[6,'Fade, seven'],[7,'Fade cyan, yellow, purple'],[8,'Fade red, yellow, pink'],[9,'Fade red, blue'],[10,'Fade green, blue'],[11,'Fade, random']];
 // Only everyday lighting commands can ever leave this page. Setup, reset and flashing codes are not on the list.
-const SAFE=/^\[(0A01|070[01]|(06|09|10)[0-9a-f]{6}|02000[0-9]|010[12]0[0-9]|140[01]|04(0[0-9a-f]|1[0-4])|3E0[1-9a]|1E(0[0-9a-f]|1[0-9a-b])|290[1-6]|0B0[1-5]|0C0[01]|[23]B0[01]|[23]A[0-9a-f]{8}|3[CD]0[1-9])\]$/;
+const SAFE=/^\[(0A01|070[01]|(06|09|10)[0-9a-f]{6}|02000[0-9]|010[12]0[0-9]|140[01]|04(0[0-9a-f]|1[0-4])|3E0[1-9a]|1E(0[0-9a-f]|1[0-9a-b])|290[1-6]|0B0[1-5]|0C0[01]|[23]B0[01]|[23]A[0-9a-f]{8}|3C0[1-9]|3D0[0-9])\]$/;
 const mem={};const store={get(k,d){try{const x=localStorage.getItem('crv.'+k);return x?JSON.parse(x):(mem[k]??d)}catch{return mem[k]??d}},set(k,v){mem[k]=v;try{localStorage.setItem('crv.'+k,JSON.stringify(v))}catch{}}};
 const S={z1:'ff1000',z2:'ff1000',b:[9,9,5],zoning:1,effect:24,variant:null,speed:3,dir:0,fxOn:false,fx:Array(8).fill(null),len:3,gap:3,mode:0,rspeed:5,rgbOn:false,rgb:Array(8).fill(null),fixed:null};
 let exact=null,zone=0,hsv=[4,100,100],favs=store.get('favs',['ff1000','ff5a14','ffb46b','1450ff','7a00ff','00ffa0']),scenes=store.get('scenes',[]);
@@ -145,7 +146,7 @@ function frame(f){const x=i=>{const n=parseInt(f.substr(i,2),16);return f.length
  const put=(k,v,a,b)=>{if(v!==null&&v>=a&&v<=b)S[k]=v};
  if(code==='4E'||code==='1F'){raw.a=f;put('mode',x(3),0,20);put('effect',x(5),0,27);put('speed',x(27),1,5);put('dir',x(29),0,1);put('rspeed',x(33),1,10);
   [[0,31],[1,21],[2,23]].forEach(([i,p])=>{const n=x(p);if(n!==null&&n<=9)S.b[i]=n});
-  if(!firstState){const a=f.substr(9,6).toLowerCase(),b=f.substr(15,6).toLowerCase();if(/^[0-9a-f]{6}$/.test(a)){S.z1=a;S.z2=/^[0-9a-f]{6}$/.test(b)&&b!=='000000'?b:a;const k=store.get('of',null);S.fixed=k&&S.effect===(k.way===1?24:3)?k:null;exact=S.z1;hsv=toHsv(exact)}firstState=true}}
+  if(!firstState){const a=f.substr(9,6).toLowerCase(),b=f.substr(15,6).toLowerCase();if(/^[0-9a-f]{6}$/.test(a)){S.z1=a;S.z2=/^[0-9a-f]{6}$/.test(b)&&b!=='000000'?b:a;const k=store.get('of',null);S.fixed=k&&k.x&&S.effect===3&&'fix' in k?k:null;exact=S.z1;hsv=toHsv(exact)}firstState=true}}
  else if(code==='26'){put('zoning',x(17),0,1);got26=true}
  else if(code==='27'){raw.b=f;const seq=i=>{const t=f.substr(i,8);return/^[0-9a-f]{8}$/i.test(t)?[...t].map(c=>{const n=parseInt(c,16);return n>14?null:n}):null};
   if(!got27){if(seq(3))S.rgb=seq(3);if(seq(13))S.fx=seq(13)}if(x(11)!==null)S.rgbOn=x(11)===1;if(x(21)!==null)S.fxOn=x(21)===1;put('len',x(23),1,9);put('gap',x(25),1,9);got27=true}
@@ -180,7 +181,7 @@ let pend=null,busy=false;
 async function pushColor(){if(!ready&&!demo)return;pend={z:zone,x:cur()};if(busy)return;busy=true;try{
  if(S.rgbOn){S.rgbOn=false;await send('[2B00]');await wait(120)}
  if(![0,3].includes(S.mode)){S.mode=0;await send('[0400]');await wait(120)}
- while(pend){const p=pend;pend=null;if(S.fixed&&S.fixed.way===1&&p.z===0){await send(`[10${p.x}]`);await wait(150);p.z=2}await send(`[${['06','10','09'][p.z]}${p.x}]`);await wait(150)}}catch(e){toast('That color did not reach the lights.')}busy=false;render()}
+ while(pend){const p=pend;pend=null;await send(`[${['06','10','09'][p.z]}${p.x}]`);await wait(150)}}catch(e){toast('That color did not reach the lights.')}busy=false;render()}
 function setColor(live){const x=cur();if(zone!==2)S.z1=x;if(zone!==1)S.z2=x;paintColor();pushColor()}
 function paintColor(){const x=cur(),r=document.documentElement.style;r.setProperty('--z1','#'+S.z1);r.setProperty('--z2','#'+S.z2);
  $('#h').value=hsv[0];$('#s').value=hsv[1];$('#v').value=hsv[2];$('#sv').textContent=hsv[1]+'%';$('#vv').textContent=hsv[2]+'%';if(document.activeElement!==$('#hex'))$('#hex').value='#'+x;
@@ -199,19 +200,20 @@ function drawFavs(){$('#favs').replaceChildren(...favs.map(x=>sw(x,'Color '+x,()
 
 /* controls */
 const sure=async(cmds,apply)=>{if(await run(...cmds)){apply();render()}};
-/* Other fixed color: three ways to hold the effect lights still while the other lights keep the Colors choice */
-const WAYS=3;let ofx=store.get('ofx','00fe00'),oway=store.get('oway',1);const raw={};
+/* Other fixed color: the strip's own 8-color pattern, all one color. fix 0 = small gap, 1 = one box filled, 2 = gap 0 */
+let ofx=store.get('ofx','00fe00'),ofix=store.get('ofix',0);const raw={};
 function near(x){const v=[0,2,4].map(i=>parseInt(x.substr(i,2),16)),m=Math.max(...v)||1;let best=0,d0=1e9;PAL.forEach(([,p],i)=>{const d=[0,2,4].reduce((t,k,j)=>t+(parseInt(p.substr(k,2),16)-v[j]*255/m)**2,0);if(d<d0){d0=d;best=i}});return best}
 const mains=(a,b)=>[`[10${a}]`,`[09${b}]`];
-function fixedCmds(f,a,b){if(f.way===1)return['[2B00]','[3B00]','[0400]',`[06${f.x}]`,'[1E18]',...mains(a,b)];
- const k=near(f.x).toString(16).repeat(8),l=f.way===2?'9':'1';return[...mains(a,b),'[3B00]','[1E03]','[0B01]',`[3A${k}]`,`[3C0${l}]`,'[3D01]','[3B01]']}
+function fixedCmds(f,a,b){const k=near(f.x).toString(16);return[...mains(a,b),'[3B00]','[1E03]','[0B01]',`[3A${f.fix===1?k+'fffffff':k.repeat(8)}]`,'[3C09]',f.fix===2?'[3D00]':'[3D01]','[3B01]']}
 const keep=f=>store.set('of',S.fixed=f);
-const setFixed=()=>{const f={x:ofx,way:oway};return sure(fixedCmds(f,S.z1,S.z2),()=>{keep(f);S.variant=null;if(f.way===1){S.effect=24;S.mode=0;S.rgbOn=S.fxOn=false}else{S.effect=3;S.speed=1;S.fxOn=true;S.fx=Array(8).fill(near(f.x));S.len=f.way===2?9:1;S.gap=1}})};
-const setFx=id=>sure([...(S.fixed?['[3B00]']:[]),`[1E${h2(id)}]`],()=>{if(S.fixed)S.fxOn=false;keep(null);S.effect=id;S.variant=null});
+const setFixed=()=>{const f={x:ofx,fix:ofix},n=near(ofx);return sure(fixedCmds(f,S.z1,S.z2),()=>{keep(f);S.variant=null;S.effect=3;S.speed=1;S.fxOn=true;S.fx=f.fix===1?[n,...Array(7).fill(null)]:Array(8).fill(n);S.len=9;S.gap=1})};
+const setFx=id=>sure([...(S.fixed?['[3D01]','[3B00]']:[]),`[1E${h2(id)}]`],()=>{if(S.fixed)S.fxOn=false;keep(null);S.effect=id;S.variant=null});
 $('#ofBtn').onclick=setFixed;
-$('#ofNext').onclick=()=>{oway=oway%WAYS+1;store.set('oway',oway);setFixed()};
+const useFix=n=>{$('#ofWarn').hidden=true;ofix=n;store.set('ofix',n);setFixed()};
+$$('#ofFix button').forEach(b=>b.onclick=()=>{if(b.dataset.v==='2'&&ofix!==2)$('#ofWarn').hidden=false;else useFix(+b.dataset.v)});
+$('#ofGo').onclick=()=>useFix(2);$('#ofNo').onclick=()=>$('#ofWarn').hidden=true;
 let anyT;const chooseOf=x=>{ofx=x;store.set('ofx',x);setFixed()};$('#ofAny').oninput=e=>{clearTimeout(anyT);const x=e.target.value.slice(1).toLowerCase();anyT=setTimeout(()=>chooseOf(x),350)};
-function drawOf(){const on=!!S.fixed;$('#ofBtn').classList.toggle('on',on);$('#ofBtn').setAttribute('aria-pressed',on);$('#ofPanel').hidden=!on;$('#ofAny').value='#'+ofx;$('#ofText').textContent=`Way ${oway} of ${WAYS}. `+(oway===1?'Uses your exact color.':'Uses the closest of the 15 built-in colors.');$('#ofBox').textContent='Box status: '+(raw.a||'none')+' '+(raw.b||'');$$('#ofSw .sw').forEach(b=>b.classList.toggle('sel',b.dataset.x===ofx))}
+function drawOf(){const on=!!S.fixed;$('#ofBtn').classList.toggle('on',on);$('#ofBtn').setAttribute('aria-pressed',on);$('#ofPanel').hidden=!on;$('#ofAny').value='#'+ofx;seg('#ofFix button','v',ofix);$('#ofText').textContent='Uses the closest of the 15 built-in colors. '+['The gap moves slowly.','Fills one box only.','Gap set to 0.'][ofix];$('#ofBox').textContent='Box status: '+(raw.a||'none')+' '+(raw.b||'');$$('#ofSw .sw').forEach(b=>b.classList.toggle('sel',b.dataset.x===ofx))}
 $$('#zoning button').forEach(b=>b.onclick=()=>sure([`[140${b.dataset.v}]`],()=>S.zoning=+b.dataset.v));
 const btn=(t,fn,id)=>{const b=document.createElement('button');b.textContent=t;b.onclick=fn;b.dataset.id=id;return b};
 $('#bright').innerHTML=[0,1,2].map(i=>`<label class="r"><span><i style="font-style:normal"></i><b></b></span><input type="range" min="0" max="9"></label>`).join('');
@@ -237,7 +239,7 @@ const drawFxSeq=seqUI('#seqFx','fx','fxOn','3A','3B',true),drawRgbSeq=seqUI('#se
 
 /* scenes */
 const snap=()=>JSON.parse(JSON.stringify(S));
-function sceneCmds(d){if(d.fixed&&d.fixed.x)return[...fixedCmds(d.fixed,d.z1,d.z2),`[3E${h2(d.rspeed)}]`,`[140${d.zoning}]`,`[02000${d.b[0]}]`,`[01010${d.b[1]}]`,`[01020${d.b[2]}]`];const q=a=>a.map(n=>n===null?'f':n.toString(16)).join(''),c=[`[04${h2(d.mode)}]`,`[3E${h2(d.rspeed)}]`];
+function sceneCmds(d){if(d.fixed&&'fix' in Object(d.fixed))return[...fixedCmds(d.fixed,d.z1,d.z2),`[3E${h2(d.rspeed)}]`,`[140${d.zoning}]`,`[02000${d.b[0]}]`,`[01010${d.b[1]}]`,`[01020${d.b[2]}]`];const q=a=>a.map(n=>n===null?'f':n.toString(16)).join(''),c=[`[04${h2(d.mode)}]`,`[3E${h2(d.rspeed)}]`];
  c.push(...(d.z1===d.z2?[`[06${d.z1}]`]:[`[10${d.z1}]`,`[09${d.z2}]`]));
  if(d.rgbOn)c.push(`[2A${q(d.rgb)}]`,'[2B01]');else if(S.rgbOn)c.unshift('[2B00]');
  c.push(`[140${d.zoning}]`,`[02000${d.b[0]}]`,`[01010${d.b[1]}]`,`[01020${d.b[2]}]`);
@@ -246,7 +248,7 @@ function sceneCmds(d){if(d.fixed&&d.fixed.x)return[...fixedCmds(d.fixed,d.z1,d.z
 $('#saveScene').onclick=()=>{const n=$('#sname').value.trim();if(!n)return toast('Give the scene a name first.');scenes=scenes.filter(s=>s.orig||s.name!==n);scenes.push({name:n,d:snap()});store.set('scenes',scenes);$('#sname').value='';$('#sname').blur();drawScenes();toast(n+' saved.')};
 function drawScenes(){const h=$('#scenes');if(!scenes.length){h.innerHTML='<p class="hint">Nothing saved yet. Set up a look you like, then save it above.</p>';return}
  h.replaceChildren(...scenes.map(s=>{const r=document.createElement('div');r.className='scene';const d=document.createElement('span');d.className='dot';d.style.background=`linear-gradient(#${s.d.z1} 50%,#${s.d.z2} 50%)`;const n=document.createElement('span');n.className='name';n.textContent=s.name;
- const u=btn('Use',async()=>{u.disabled=true;if(await run(...sceneCmds(s.d))){Object.assign(S,{fixed:null},JSON.parse(JSON.stringify(s.d)));if(!S.fixed||!S.fixed.x)S.fixed=null;keep(S.fixed);if(S.fixed){ofx=S.fixed.x;oway=S.fixed.way}setZone(zone);toast(s.name+' is on.')}u.disabled=false});r.append(d,n,u);
+ const u=btn('Use',async()=>{u.disabled=true;if(await run(...sceneCmds(s.d))){Object.assign(S,{fixed:null},JSON.parse(JSON.stringify(s.d)));if(!S.fixed||!('fix' in S.fixed))S.fixed=null;keep(S.fixed);if(S.fixed){ofx=S.fixed.x;ofix=S.fixed.fix}setZone(zone);toast(s.name+' is on.')}u.disabled=false});r.append(d,n,u);
  if(!s.orig){let armed=false;const x=btn('Delete',()=>{if(!armed){armed=true;x.textContent='Tap again';return setTimeout(()=>{armed=false;x.textContent='Delete'},3000)}scenes=scenes.filter(k=>k!==s);store.set('scenes',scenes);drawScenes()});r.append(x)}return r}))}
 
 /* drawing */
